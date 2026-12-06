@@ -168,6 +168,37 @@ class TestDuckTyping(unittest.TestCase):
         self.assertTrue(hasattr(self.duck, '__delitem__'))
 
 
+class TestReadIterable(unittest.TestCase):
+
+    SOURCE = '7\r\n00:00:01,000 --> 00:00:02,000\r\nhello\r\n\r\n'
+
+    def check_source(self, source):
+        subtitles = SubRipFile().read(source, error_handling=SubRipFile.ERROR_RAISE)
+        self.assertEqual(len(subtitles), 1)
+        self.assertEqual(subtitles[0].index, 7)
+        self.assertEqual(subtitles[0].text, 'hello')
+        self.assertEqual(subtitles.eol, '\r\n')
+
+    def test_line_iterator(self):
+        self.check_source(iter(self.SOURCE.splitlines(True)))
+
+    def test_line_generator(self):
+        self.check_source(line for line in self.SOURCE.splitlines(True))
+
+    def test_nonseekable_stream(self):
+        class NonSeekable(StringIO):
+            def tell(self):
+                raise IOError('not seekable')
+
+            def seek(self, *args):
+                raise IOError('not seekable')
+
+        self.check_source(NonSeekable(self.SOURCE))
+
+    def test_empty_iterator(self):
+        self.assertEqual(list(SubRipFile().read(iter(()))), [])
+
+
 class TestEOLProperty(unittest.TestCase):
 
     def setUp(self):

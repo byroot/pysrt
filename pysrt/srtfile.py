@@ -177,8 +177,11 @@ class SubRipFile(UserList, object):
         `source_file` -> Any iterable that yield unicode strings, like a file
             opened with `codecs.open()` or an array of unicode.
         """
-        self.eol = self._guess_eol(source_file)
-        self.extend(self.stream(source_file, error_handling=error_handling))
+        source_file = iter(source_file)
+        first_line = next(source_file, '')
+        self.eol = self._guess_eol([first_line])
+        self.extend(self.stream(chain([first_line], source_file),
+                                error_handling=error_handling))
         return self
 
     @classmethod
