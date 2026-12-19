@@ -68,6 +68,7 @@ SubRipFile are list-like objects of SubRipItem instances: ::
     
     >>> len(subs)
     >>> first_sub = subs[0]
+    >>> transcript = subs.text_without_tags  # All captions without formatting tags
     
 SubRipItem instances are editable just like pure Python objects: ::
     

@@ -133,6 +133,15 @@ class TestShifting(unittest.TestCase):
 
 class TestText(unittest.TestCase):
 
+    def test_text_without_tags(self):
+        subs = SubRipFile([
+            SubRipItem(text='<i>First</i>\nline'),
+            SubRipItem(text='<b>Second</b>')
+        ])
+        self.assertEqual(subs.text_without_tags, 'First\nline\nSecond')
+        self.assertEqual(subs.text, '<i>First</i>\nline\n<b>Second</b>')
+        self.assertEqual(SubRipFile().text_without_tags, '')
+
     def test_single_item(self):
         srt_file = SubRipFile([
             SubRipItem(1, {'seconds': 1}, {'seconds': 2}, 'Hello')
