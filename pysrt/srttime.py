@@ -56,6 +56,8 @@ class SubRipTime(ComparableMixin):
                      + minutes * self.MINUTES_RATIO \
                      + seconds * self.SECONDS_RATIO \
                      + milliseconds
+        if isinstance(self.ordinal, float):
+            self.ordinal = int(round(self.ordinal))
 
     def __repr__(self):
         return self.TIME_REPR % tuple(self)
