@@ -49,6 +49,14 @@ class TestSimpleTime(unittest.TestCase):
         self.time.minutes += 42
         self.assertEqual(self.time.hours, 1)
 
+    def test_float_shift_to_time(self):
+        self.time.shift(1.0)
+        self.assertEqual(self.time.to_time(), time(1))
+        self.time.shift(seconds=1.25, milliseconds=0.6)
+        self.assertEqual(self.time.to_time(), time(1, 0, 1, 251000))
+        self.time.shift(seconds=-0.25)
+        self.assertEqual(self.time.to_time(), time(1, 0, 1, 1000))
+
     def test_shifting(self):
         self.time.shift(1, 1, 1, 1)
         self.assertEqual(self.time, (1, 1, 1, 1))
