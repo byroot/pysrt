@@ -140,6 +140,10 @@ class SubRipFile(UserList, object):
     def text(self):
         return '\n'.join(i.text for i in self)
 
+    @property
+    def text_without_tags(self):
+        return '\n'.join(i.text_without_tags for i in self)
+
     @classmethod
     def open(cls, path='', encoding=None, error_handling=ERROR_PASS):
         """
