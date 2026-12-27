@@ -98,7 +98,12 @@ class SubRipShifter(object):
     LENGTH_HELP = "Maximum number of characters per line"
 
     def __init__(self):
+        self._reset_files()
+
+    def _reset_files(self):
         self.output_file_path = None
+        self._source_file = None
+        self._output_file = None
 
     def build_parser(self):
         parser = TimeAwareArgumentParser(description=self.DESCRIPTION, formatter_class=argparse.RawTextHelpFormatter)
@@ -132,12 +137,18 @@ class SubRipShifter(object):
         return parser
 
     def run(self, args):
+        self._reset_files()
         self.arguments = self.build_parser().parse_args(args)
 
         if os.path.isfile(self.arguments.file):
             if self.arguments.in_place:
                 self.create_backup()
-            self.arguments.action()
+            try:
+                self.arguments.action()
+            finally:
+                # Do not open the lazy output stream just to close it.
+                if self._output_file is not None:
+                    self._output_file.close()
 
         else:
             print('No such file', self.arguments.file)
@@ -195,7 +206,7 @@ class SubRipShifter(object):
 
     @property
     def input_file(self):
-        if not hasattr(self, '_source_file'):
+        if self._source_file is None:
             with open(self.arguments.file, 'rb') as f:
                 content = f.read()
                 encoding = detect(content).get('encoding')
@@ -207,11 +218,10 @@ class SubRipShifter(object):
 
     @property
     def output_file(self):
-        if not hasattr(self, '_output_file'):
-            if self.output_file_path:
-                self._output_file = codecs.open(self.output_file_path, 'w+', encoding=self.output_encoding)
-            else:
-                self._output_file = sys.stdout
+        if not self.output_file_path:
+            return sys.stdout
+        if self._output_file is None:
+            self._output_file = codecs.open(self.output_file_path, 'w+', encoding=self.output_encoding)
         return self._output_file
 
     def normalize_encoding(self, encoding):
