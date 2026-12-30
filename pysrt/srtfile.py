@@ -13,6 +13,7 @@ from copy import copy
 
 from pysrt.srtexc import Error
 from pysrt.srtitem import SubRipItem
+from pysrt.srttime import SubRipTime
 from pysrt.compat import str
 
 BOMS = ((codecs.BOM_UTF32_LE, 'utf_32_le'),
@@ -96,17 +97,24 @@ class SubRipFile(UserList, object):
         """
         at(timestamp) -> SubRipFile clone
 
-        timestamp argument should be coercible to SubRipFile object.
-
-        A specialization of slice. Return all subtiles visible at the
-        timestamp mark.
+        Return the subtitles visible at the given timestamp, including
+        their start time but excluding their end time. The timestamp must
+        be coercible to SubRipTime. With no arguments, return all subtitles.
 
         Example:
             >>> subs.at((0, 0, 20, 0)).shift(seconds=2)
             >>> subs.at(seconds=20).shift(seconds=2)
         """
-        time = timestamp or kwargs
-        return self.slice(starts_before=time, ends_after=time)
+        if timestamp is None:
+            if not kwargs:
+                return self.slice()
+            timestamp = kwargs
+
+        time = SubRipTime.coerce(timestamp)
+        clone = copy(self)
+        clone.data = [item for item in self.data
+                      if item.start <= time < item.end]
+        return clone
 
     def shift(self, *args, **kwargs):
         """shift(hours, minutes, seconds, milliseconds, ratio)
