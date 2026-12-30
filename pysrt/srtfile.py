@@ -141,17 +141,22 @@ class SubRipFile(UserList, object):
         return '\n'.join(i.text for i in self)
 
     @classmethod
-    def open(cls, path='', encoding=None, error_handling=ERROR_PASS):
+    def open(cls, path='', encoding=None, error_handling=ERROR_PASS,
+             errors='strict'):
         """
-        open([path, [encoding]])
+        Open a subtitle file using the given encoding. If omitted, detect
+        the encoding from the byte order mark or fall back to UTF-8.
 
-        If you do not provide any encoding, it can be detected if the file
-        contain a bit order mark, unless it is set to utf-8 as default.
+        `errors` controls decoding as in codecs.open. The default 'strict'
+        raises on invalid bytes. Use 'ignore' to skip them or 'replace' to
+        mark them with a replacement character. The separate `error_handling`
+        argument controls subtitle parsing errors.
         """
-        source_file, encoding = cls._open_unicode_file(path, claimed_encoding=encoding)
+        encoding = encoding or cls._detect_encoding(path)
         new_file = cls(path=path, encoding=encoding)
-        new_file.read(source_file, error_handling=error_handling)
-        source_file.close()
+        with codecs.open(path, 'r', encoding, errors=errors) as source:
+            cls._skip_bom(source, encoding)
+            new_file.read(source, error_handling=error_handling)
         return new_file
 
     @classmethod
@@ -287,18 +292,11 @@ class SubRipFile(UserList, object):
         # TODO: maybe a chardet integration
         return cls.DEFAULT_ENCODING
 
-    @classmethod
-    def _open_unicode_file(cls, path, claimed_encoding=None):
-        encoding = claimed_encoding or cls._detect_encoding(path)
-        source_file = codecs.open(path, 'r', encoding=encoding)
-
-        # get rid of BOM if any
-        possible_bom = CODECS_BOMS.get(encoding, None)
-        if possible_bom:
-            file_bom = source_file.read(len(possible_bom))
-            if not file_bom == possible_bom:
-                source_file.seek(0)  # if not rewind
-        return source_file, encoding
+    @staticmethod
+    def _skip_bom(source, encoding):
+        bom = CODECS_BOMS.get(encoding)
+        if bom and source.read(len(bom)) != bom:
+            source.seek(0)
 
     @classmethod
     def _handle_error(cls, error, error_handling, index):
