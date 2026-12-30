@@ -4,6 +4,7 @@
 import os
 import sys
 import codecs
+import tempfile
 from datetime import time
 import unittest
 import random
@@ -41,6 +42,38 @@ class TestOpen(unittest.TestCase):
     def test_error_handling(self):
         self.assertRaises(pysrt.Error, pysrt.open, self.invalid_path,
             error_handling=SubRipFile.ERROR_RAISE)
+
+    def test_ignore_decoding_errors_keeps_parse_errors(self):
+        self.assertRaises(pysrt.Error, pysrt.open, self.invalid_path,
+                          None, SubRipFile.ERROR_RAISE, errors='ignore')
+
+
+class TestDecodingErrors(unittest.TestCase):
+
+    def setUp(self):
+        fd, self.path = tempfile.mkstemp(suffix='.srt')
+        with os.fdopen(fd, 'wb') as output:
+            output.write(codecs.BOM_UTF8 +
+                         b'1\r\n00:00:00,000 --> 00:00:01,000\r\n'
+                         b'Caf\xc3\xa9 \xa35\r\n\r\n'
+                         b'2\r\n00:00:02,000 --> 00:00:03,000\r\nNext\r\n')
+
+    def tearDown(self):
+        os.remove(self.path)
+
+    def test_strict_by_default(self):
+        self.assertRaises(UnicodeDecodeError, pysrt.open, self.path)
+
+    def test_ignore_invalid_byte(self):
+        subs = pysrt.open(self.path, errors='ignore')
+        self.assertEqual(subs.text, u'Caf\xe9 5\nNext')
+        self.assertEqual(subs[0].index, 1)
+        self.assertEqual(subs.eol, '\r\n')
+
+    def test_replace_invalid_byte(self):
+        subs = SubRipFile.open(self.path, 'utf-8-sig', errors='replace')
+        self.assertEqual(subs.text, u'Caf\xe9 \ufffd5\nNext')
+        self.assertEqual(subs[0].index, 1)
 
 
 class TestFromString(unittest.TestCase):
