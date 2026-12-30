@@ -121,6 +121,33 @@ class TestSlice(unittest.TestCase):
         self.assertEqual(len(self.file.at(seconds=31)), 1)
 
 
+class TestAt(unittest.TestCase):
+
+    def test_adjacent_subtitles(self):
+        first = SubRipItem(1, 2000, 3000)
+        second = SubRipItem(2, 3000, 4000)
+        subs = SubRipFile([first, second])
+        self.assertEqual(subs.at(1999), [])
+        self.assertEqual(subs.at(seconds=2), [first])
+        self.assertEqual(subs.at(3000), [second])
+        self.assertEqual(subs.at(4000), [])
+
+    def test_overlapping_subtitles(self):
+        first = SubRipItem(1, 1000, 3000)
+        second = SubRipItem(2, 2000, 4000)
+        subs = SubRipFile([first, second])
+        self.assertEqual(subs.at((0, 0, 2, 0)), [first, second])
+        self.assertEqual(subs.slice(starts_before=2000), [first])
+
+    def test_zero_is_distinct_from_omitted_time(self):
+        first = SubRipItem(1, 0, 1000)
+        second = SubRipItem(2, 1000, 2000)
+        subs = SubRipFile([first, second])
+        self.assertEqual(subs.at(0), [first])
+        self.assertEqual(subs.at(seconds=0), [first])
+        self.assertEqual(subs.at(), [first, second])
+
+
 class TestShifting(unittest.TestCase):
 
     def test_shift(self):
