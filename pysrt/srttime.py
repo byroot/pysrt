@@ -49,9 +49,14 @@ class SubRipTime(ComparableMixin):
         """
         SubRipTime(hours, minutes, seconds, milliseconds)
 
-        All arguments are optional and have a default value of 0.
+        All arguments default to 0. Integer strings are accepted for each component.
         """
         super(SubRipTime, self).__init__()
+        # Convert before multiplication so strings are not repeated by the ratio.
+        hours, minutes, seconds, milliseconds = (
+            int(part) if isinstance(part, basestring) else part
+            for part in (hours, minutes, seconds, milliseconds)
+        )
         self.ordinal = hours * self.HOURS_RATIO \
                      + minutes * self.MINUTES_RATIO \
                      + seconds * self.SECONDS_RATIO \
